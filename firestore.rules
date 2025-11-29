@@ -56,22 +56,6 @@ service cloud.firestore {
     function isExistingOwner(userId) {
       return isOwner(userId) && resource != null;
     }
-
-    /**
-     * Validates that the 'id' field of a user profile matches the document ID.
-     * Enforces data consistency on creation.
-     */
-    function hasValidProfileData(userId) {
-      return request.resource.data.id == userId;
-    }
-
-    /**
-     * Validates that the denormalized 'userId' field in a new document
-     * matches the owner's ID from the path. This enforces the ownership link.
-     */
-    function hasValidOwnerField(userId) {
-        return request.resource.data.userId == userId;
-    }
     
     /**
      * Enforces immutability of a field during an update operation.
@@ -80,7 +64,54 @@ service cloud.firestore {
     function isFieldImmutable(field) {
         return request.resource.data[field] == resource.data[field];
     }
+    
+    /**
+     * Validates that the denormalized 'userId' field in a new document
+     * matches the owner's ID from the path. This enforces the ownership link.
+     */
+    function hasValidOwnerField(userId) {
+      return request.resource.data.userId == userId;
+    }
 
+    /**
+     * Validates the schema for a User document.
+     * Ensures required fields are present and have the correct types.
+     */
+    function isValidUserDocument(data) {
+      return data.email is string &&
+             data.id is string &&
+             data.id == request.auth.uid &&
+             (!('displayName' in data) || data.displayName is string) &&
+             (!('photoURL' in data) || data.photoURL is string);
+    }
+
+    /**
+     * Validates the schema for a File document.
+     * Ensures required fields are present, have correct types, and values are within constraints.
+     */
+    function isValidFileDocument(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() > 0 &&
+             data.contentType is string && data.contentType.size() > 0 &&
+             data.size is number && data.size >= 0 &&
+             data.uploadDate is timestamp &&
+             data.storagePath is string && data.storagePath.size() > 0 &&
+             data.folderId is string &&
+             data.isStarred is bool;
+    }
+
+    /**
+     * Validates the schema for a Folder document.
+     * Ensures required fields are present and have the correct types.
+     */
+    function isValidFolderDocument(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() > 0 &&
+             data.creationDate is timestamp &&
+             data.isStarred is bool &&
+             (!('parentFolderId' in data) || data.parentFolderId is string);
+    }
+    
     /**
      * @description Rules for the user's own profile document.
      * @path /users/{userId}
@@ -92,8 +123,8 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false; // CRITICAL: Prevents listing all users in the application.
-      allow create: if isOwner(userId) && hasValidProfileData(userId);
-      allow update: if isExistingOwner(userId) && isFieldImmutable('id');
+      allow create: if isOwner(userId) && isValidUserDocument(request.resource.data);
+      allow update: if isExistingOwner(userId) && isFieldImmutable('id') && isValidUserDocument(request.resource.data);
       allow delete: if false; // Deleting user profiles is typically handled by a backend process.
     }
 
@@ -103,13 +134,13 @@ service cloud.firestore {
      * @allow User 'user123' creating a new file document in their own subcollection. (create)
      * @deny User 'user456' trying to read a file belonging to 'user123'. (get)
      * @deny User 'user123' trying to create a file document with `userId: 'user456'`. (create)
-     * @principle Enforces strict ownership for all file operations based on the document path.
+     * @principle Enforces strict ownership and data validation for all file operations.
      */
     match /users/{userId}/files/{fileId} {
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && hasValidOwnerField(userId);
-      allow update: if isExistingOwner(userId) && isFieldImmutable('userId');
+      allow create: if isOwner(userId) && isValidFileDocument(request.resource.data, userId);
+      allow update: if isExistingOwner(userId) && isFieldImmutable('userId') && isValidFileDocument(request.resource.data, userId);
       allow delete: if isExistingOwner(userId);
     }
 
@@ -119,13 +150,13 @@ service cloud.firestore {
      * @allow User 'user123' updating a folder in their own subcollection. (update)
      * @deny User 'user456' trying to list folders belonging to 'user123'. (list)
      * @deny User 'user123' trying to delete a non-existent folder. (delete)
-     * @principle Enforces strict ownership for all folder operations based on the document path.
+     * @principle Enforces strict ownership and data validation for all folder operations.
      */
     match /users/{userId}/folders/{folderId} {
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && hasValidOwnerField(userId);
-      allow update: if isExistingOwner(userId) && isFieldImmutable('userId');
+      allow create: if isOwner(userId) && isValidFolderDocument(request.resource.data, userId);
+      allow update: if isExistingOwner(userId) && isFieldImmutable('userId') && isValidFolderDocument(request.resource.data, userId);
       allow delete: if isExistingOwner(userId);
     }
 
@@ -138,11 +169,7 @@ service cloud.firestore {
      * @principle Enforces strict ownership for all tag operations based on the document path.
      */
     match /users/{userId}/tags/{tagId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && hasValidOwnerField(userId);
-      allow update: if isExistingOwner(userId) && isFieldImmutable('userId');
-      allow delete: if isExistingOwner(userId);
+      allow get, list, create, update, delete: if isOwner(userId);
     }
 
     /**
@@ -155,11 +182,10 @@ service cloud.firestore {
      * in favor of create/delete to maintain simplicity.
      */
     match /users/{userId}/fileTags/{fileTagId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
+      allow get, list, create, delete: if isOwner(userId);
       allow update: if false; // Join documents are typically immutable; updates are denied.
-      allow delete: if isExistingOwner(userId);
     }
   }
 }
+
+    
