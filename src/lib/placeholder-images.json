@@ -1,3 +1,28 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "aurora_sky",
+      "description": "A vibrant aurora in the night sky",
+      "imageUrl": "https://images.unsplash.com/photo-1613454221013-06e1d51ae193?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxhdXJvcmElMjBza3l8ZW58MHx8fHwxNzY0Mzc4MTA5fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "aurora sky"
+    },
+    {
+      "id": "product_demo_thumbnail",
+      "description": "Thumbnail for a product demo video",
+      "imageUrl": "https://images.unsplash.com/photo-1579548122080-c35fd6820ecb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHx0ZWNoJTIwYWJzdHJhY3R8ZW58MHx8fHwxNzY0MzYyMDczfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "tech abstract"
+    },
+    {
+      "id": "ocean_sunset",
+      "description": "A beautiful sunset over the ocean",
+      "imageUrl": "https://images.unsplash.com/photo-1559494007-9f5847c49d94?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxvY2VhbiUyMHN1bnNldHxlbnwwfHx8fDE3NjQzNDE1MjR8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "ocean sunset"
+    },
+    {
+      "id": "user_avatar",
+      "description": "User avatar placeholder",
+      "imageUrl": "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxwZXJzb24lMjBwb3J0cmFpdHxlbnwwfHx8fDE3NjQzNjgzMjZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person portrait"
+    }
+  ]
 }
