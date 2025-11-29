@@ -80,11 +80,10 @@ export function UploadZone() {
             storagePath: downloadURL,
             isStarred: false,
             folderId: 'root' // Default to root for now
-          });
-          // Remove from upload list after a short delay
-          setTimeout(() => {
+          }).then(() => {
+            // Remove from upload list immediately after Firestore doc is created.
             setFiles(prev => prev.filter(f => f.id !== fileId));
-          }, 1000);
+          });
         });
       }
     );
