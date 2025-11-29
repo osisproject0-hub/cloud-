@@ -8,8 +8,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { files } from "@/lib/data";
 import { FileCard } from "./file-card";
+import { useCollection, useFirestore, useUser, useMemoFirebase } from "@/firebase";
+import { collection, query, where, orderBy, limit } from "firebase/firestore";
+import type { File } from "@/lib/data-types";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -27,7 +29,19 @@ const itemVariants = {
 };
 
 export function RecentFiles() {
-  const recentFiles = files.slice(0, 8); // Show up to 8 files
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const filesQuery = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return query(
+      collection(firestore, `users/${user.uid}/files`),
+      orderBy("uploadDate", "desc"),
+      limit(8)
+    );
+  }, [user, firestore]);
+  
+  const { data: recentFiles, isLoading } = useCollection<File>(filesQuery);
 
   return (
     <Card className="h-full backdrop-blur-xl bg-card/60">
@@ -36,7 +50,12 @@ export function RecentFiles() {
         <CardDescription>Your most recently accessed files.</CardDescription>
       </CardHeader>
       <CardContent>
-        {recentFiles.length > 0 ? (
+        {isLoading && (
+          <div className="flex h-40 items-center justify-center text-muted-foreground">
+            Loading recent files...
+          </div>
+        )}
+        {!isLoading && recentFiles && recentFiles.length > 0 ? (
           <motion.div
             variants={containerVariants}
             initial="hidden"
@@ -48,9 +67,11 @@ export function RecentFiles() {
             ))}
           </motion.div>
         ) : (
-          <div className="flex h-40 items-center justify-center text-muted-foreground">
-            No recent files
-          </div>
+          !isLoading && (
+            <div className="flex h-40 items-center justify-center text-muted-foreground">
+              No recent files
+            </div>
+          )
         )}
       </CardContent>
     </Card>

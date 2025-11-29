@@ -1,6 +1,5 @@
 "use client";
 
-import type { FileItem } from "@/lib/data";
 import { motion, type Variants } from "framer-motion";
 import Image from "next/image";
 import {
@@ -21,21 +20,60 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { File as FileType } from "@/lib/data-types";
+import { formatDistanceToNow } from 'date-fns';
 
-const fileTypeIcons: Record<FileItem["type"], React.ReactNode> = {
+const fileTypeIcons: Record<FileType['contentType'], React.ReactNode> = {
+  'image/jpeg': <ImageIcon className="h-8 w-8 text-green-400" />,
+  'image/png': <ImageIcon className="h-8 w-8 text-green-400" />,
+  'video/mp4': <Video className="h-8 w-8 text-red-400" />,
+  'audio/mpeg': <Music className="h-8 w-8 text-purple-400" />,
+  'application/pdf': <FileText className="h-8 w-8 text-blue-400" />,
+  'text/plain': <FileText className="h-8 w-8 text-blue-400" />,
   folder: <Folder className="h-8 w-8 text-primary" />,
-  document: <FileText className="h-8 w-8 text-blue-400" />,
-  image: <ImageIcon className="h-8 w-8 text-green-400" />,
-  video: <Video className="h-8 w-8 text-red-400" />,
-  audio: <Music className="h-8 w-8 text-purple-400" />,
 };
 
 type FileCardProps = {
-  file: FileItem;
+  file: FileType;
   variants: Variants;
 };
 
+function getFileTypeIcon(contentType: string) {
+  if (contentType.startsWith('image/')) {
+    return <ImageIcon className="h-8 w-8 text-green-400" />;
+  }
+  if (contentType.startsWith('video/')) {
+    return <Video className="h-8 w-8 text-red-400" />;
+  }
+  if (contentType.startsWith('audio/')) {
+    return <Music className="h-8 w-8 text-purple-400" />;
+  }
+  if (contentType === 'application/pdf' || contentType.startsWith('text/')) {
+    return <FileText className="h-8 w-8 text-blue-400" />;
+  }
+  if(contentType === 'folder') {
+    return <Folder className="h-8 w-8 text-primary" />;
+  }
+  return <FileText className="h-8 w-8 text-gray-400" />;
+}
+
 export function FileCard({ file, variants }: FileCardProps) {
+
+  const formatBytes = (bytes: number, decimals = 2) => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const dm = decimals < 0 ? 0 : decimals;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+  };
+
+  const getUploadDate = (uploadDate: any) => {
+    if (!uploadDate) return '';
+    const date = uploadDate.toDate ? uploadDate.toDate() : new Date(uploadDate);
+    return formatDistanceToNow(date, { addSuffix: true });
+  }
+
   return (
     <motion.div
       variants={variants}
@@ -45,9 +83,9 @@ export function FileCard({ file, variants }: FileCardProps) {
     >
       <div className="flex flex-col items-center justify-center gap-4 text-center">
         <div className="relative flex h-20 w-20 items-center justify-center">
-          {file.type === "image" && file.thumbnailUrl ? (
+          {file.contentType.startsWith('image/') && file.storagePath ? (
             <Image
-              src={file.thumbnailUrl}
+              src={file.storagePath}
               alt={file.name}
               width={80}
               height={80}
@@ -55,17 +93,17 @@ export function FileCard({ file, variants }: FileCardProps) {
               className="rounded-md object-cover"
             />
           ) : (
-            fileTypeIcons[file.type]
+            getFileTypeIcon(file.contentType)
           )}
         </div>
         <div className="flex w-full flex-col">
           <p className="truncate text-sm font-medium text-foreground">
             {file.name}
           </p>
-          <p className="text-xs text-muted-foreground">{file.size}</p>
+          <p className="text-xs text-muted-foreground">{formatBytes(file.size)}</p>
         </div>
       </div>
-      {file.isFavorite && (
+      {file.isStarred && (
         <Badge
           variant="secondary"
           className="absolute left-2 top-2 bg-yellow-500/20 text-yellow-400"
@@ -88,7 +126,7 @@ export function FileCard({ file, variants }: FileCardProps) {
         <DropdownMenuContent align="end">
           <DropdownMenuItem>Rename</DropdownMenuItem>
           <DropdownMenuItem>
-            {file.isFavorite ? "Unfavorite" : "Add to favorites"}
+            {file.isStarred ? "Unfavorite" : "Add to favorites"}
           </DropdownMenuItem>
           <DropdownMenuItem>Download</DropdownMenuItem>
           <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
