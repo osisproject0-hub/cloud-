@@ -2,9 +2,9 @@
 
 import { useUser } from '@/firebase';
 import DashboardPage from '@/components/dashboard/dashboard-page';
-import LoginPage from './login/page';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { DashboardSkeleton } from '@/components/dashboard/dashboard-skeleton';
 
 export default function Home() {
   const { user, isUserLoading } = useUser();
@@ -17,15 +17,13 @@ export default function Home() {
   }, [isUserLoading, user, router]);
 
   if (isUserLoading) {
-    return (
-      <div className="flex min-h-screen w-full items-center justify-center bg-background">
-        <p>Loading...</p>
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   if (!user) {
-    return null; // or redirect to login
+    // We are about to redirect, so returning null is fine.
+    // Alternatively, you could show the login page component here.
+    return null; 
   }
 
   return (
