@@ -10,18 +10,27 @@ import {
   Star,
   MoreVertical,
   ImageIcon,
+  Trash2,
+  Download,
+  Edit,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { File as FileType } from "@/lib/data-types";
 import { formatDistanceToNow } from 'date-fns';
+import { useFirestore, useUser } from "@/firebase";
+import { doc } from "firebase/firestore";
+import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { useState } from "react";
+import { DeleteConfirmationDialog } from "./delete-confirmation-dialog";
 
 const fileTypeIcons: Record<FileType['contentType'], React.ReactNode> = {
   'image/jpeg': <ImageIcon className="h-8 w-8 text-green-400" />,
@@ -58,6 +67,9 @@ function getFileTypeIcon(contentType: string) {
 }
 
 export function FileCard({ file, variants }: FileCardProps) {
+  const { user } = useUser();
+  const firestore = useFirestore();
+  const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const formatBytes = (bytes: number, decimals = 2) => {
     if (bytes === 0) return '0 Bytes';
@@ -74,64 +86,94 @@ export function FileCard({ file, variants }: FileCardProps) {
     return formatDistanceToNow(date, { addSuffix: true });
   }
 
-  return (
-    <motion.div
-      variants={variants}
-      whileHover={{ y: -5, scale: 1.03 }}
-      whileTap={{ scale: 0.97 }}
-      className="relative col-span-1 cursor-pointer overflow-hidden rounded-lg border bg-card/60 p-4 shadow-sm transition-all duration-200 ease-in-out hover:shadow-primary/20 hover:shadow-lg"
-    >
-      <div className="flex flex-col items-center justify-center gap-4 text-center">
-        <div className="relative flex h-20 w-20 items-center justify-center">
-          {file.contentType.startsWith('image/') && file.storagePath ? (
-            <Image
-              src={file.storagePath}
-              alt={file.name}
-              width={80}
-              height={80}
-              data-ai-hint="ocean sunset"
-              className="rounded-md object-cover"
-            />
-          ) : (
-            getFileTypeIcon(file.contentType)
-          )}
-        </div>
-        <div className="flex w-full flex-col">
-          <p className="truncate text-sm font-medium text-foreground">
-            {file.name}
-          </p>
-          <p className="text-xs text-muted-foreground">{formatBytes(file.size)}</p>
-        </div>
-      </div>
-      {file.isStarred && (
-        <Badge
-          variant="secondary"
-          className="absolute left-2 top-2 bg-yellow-500/20 text-yellow-400"
-        >
-          <Star className="mr-1 h-3 w-3" />
-          Fav
-        </Badge>
-      )}
+  const handleToggleFavorite = () => {
+    if (!user || !firestore) return;
+    const fileRef = doc(firestore, `users/${user.uid}/files`, file.id);
+    updateDocumentNonBlocking(fileRef, { isStarred: !file.isStarred });
+  };
 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="absolute right-2 top-2 h-7 w-7"
+  const handleDownload = () => {
+    // This is a simplified download. For protected files, you'd need a secure URL.
+    window.open(file.storagePath, '_blank');
+  };
+
+  return (
+    <>
+      <motion.div
+        variants={variants}
+        whileHover={{ y: -5, scale: 1.03 }}
+        whileTap={{ scale: 0.97 }}
+        className="relative col-span-1 cursor-pointer overflow-hidden rounded-lg border bg-card/60 p-4 shadow-sm transition-all duration-200 ease-in-out hover:shadow-primary/20 hover:shadow-lg"
+      >
+        <div className="flex flex-col items-center justify-center gap-4 text-center">
+          <div className="relative flex h-20 w-20 items-center justify-center">
+            {file.contentType.startsWith('image/') && file.storagePath ? (
+              <Image
+                src={file.storagePath}
+                alt={file.name}
+                width={80}
+                height={80}
+                data-ai-hint="ocean sunset"
+                className="rounded-md object-cover"
+              />
+            ) : (
+              getFileTypeIcon(file.contentType)
+            )}
+          </div>
+          <div className="flex w-full flex-col">
+            <p className="truncate text-sm font-medium text-foreground">
+              {file.name}
+            </p>
+            <p className="text-xs text-muted-foreground">{file.size ? formatBytes(file.size) : ''}</p>
+          </div>
+        </div>
+        {file.isStarred && (
+          <Badge
+            variant="secondary"
+            className="absolute left-2 top-2 bg-yellow-500/20 text-yellow-400"
           >
-            <MoreVertical className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem>Rename</DropdownMenuItem>
-          <DropdownMenuItem>
-            {file.isStarred ? "Unfavorite" : "Add to favorites"}
-          </DropdownMenuItem>
-          <DropdownMenuItem>Download</DropdownMenuItem>
-          <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </motion.div>
+            <Star className="mr-1 h-3 w-3" />
+            Fav
+          </Badge>
+        )}
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute right-2 top-2 h-7 w-7"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <MoreVertical className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+            <DropdownMenuItem disabled>
+              <Edit className="mr-2" /> Rename
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleToggleFavorite}>
+              <Star className="mr-2" />
+              {file.isStarred ? "Unfavorite" : "Add to favorites"}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleDownload}>
+              <Download className="mr-2" /> Download
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="text-destructive"
+              onClick={() => setDeleteDialogOpen(true)}
+            >
+              <Trash2 className="mr-2" /> Delete
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </motion.div>
+      <DeleteConfirmationDialog
+        isOpen={isDeleteDialogOpen}
+        onClose={() => setDeleteDialogOpen(false)}
+        file={file}
+      />
+    </>
   );
 }
