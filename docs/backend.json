@@ -1,0 +1,280 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the AeroCloud application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User's display name."
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "URL of the user's profile photo.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "displayName"
+      ]
+    },
+    "File": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "File",
+      "type": "object",
+      "description": "Represents a file stored in AeroCloud.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the File entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who owns the file. (Relationship: User 1:N File)"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the file."
+        },
+        "contentType": {
+          "type": "string",
+          "description": "MIME type of the file."
+        },
+        "size": {
+          "type": "number",
+          "description": "Size of the file in bytes."
+        },
+        "uploadDate": {
+          "type": "string",
+          "description": "Date and time when the file was uploaded.",
+          "format": "date-time"
+        },
+        "storagePath": {
+          "type": "string",
+          "description": "Path to the file in Firebase Storage."
+        },
+        "isStarred": {
+          "type": "boolean",
+          "description": "Indicates if the file is starred/favorited."
+        },
+        "folderId": {
+          "type": "string",
+          "description": "Reference to Folder. (Relationship: Folder 1:N File)"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "name",
+        "contentType",
+        "size",
+        "uploadDate",
+        "storagePath",
+        "folderId"
+      ]
+    },
+    "Folder": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Folder",
+      "type": "object",
+      "description": "Represents a folder in AeroCloud.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Folder entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who owns the folder. (Relationship: User 1:N Folder)"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the folder."
+        },
+        "creationDate": {
+          "type": "string",
+          "description": "Date and time when the folder was created.",
+          "format": "date-time"
+        },
+        "parentFolderId": {
+          "type": "string",
+          "description": "Reference to the parent Folder. Null if it's the root folder. (Relationship: Folder 1:N Folder (Self-Referential))"
+        },
+        "isStarred": {
+          "type": "boolean",
+          "description": "Indicates if the folder is starred/favorited."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "name",
+        "creationDate"
+      ]
+    },
+    "Tag": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Tag",
+      "type": "object",
+      "description": "Represents a tag that can be associated with files.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Tag entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the tag."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who created the tag. (Relationship: User 1:N Tag)"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "FileTag": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "FileTag",
+      "type": "object",
+      "description": "Represents the association between files and tags (many-to-many relationship).",
+      "properties": {
+        "fileId": {
+          "type": "string",
+          "description": "Reference to the File. (Relationship: File N:N Tag)"
+        },
+        "tagId": {
+          "type": "string",
+          "description": "Reference to the Tag. (Relationship: File N:N Tag)"
+        }
+      },
+      "required": [
+        "fileId",
+        "tagId"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "user",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles, indexed by their unique Firebase Auth ID. This collection holds general user information.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase Auth ID of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/files/{fileId}",
+        "definition": {
+          "entityName": "file",
+          "schema": {
+            "$ref": "#/backend/entities/File"
+          },
+          "description": "Stores file metadata. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase Auth ID of the user who owns the file."
+            },
+            {
+              "name": "fileId",
+              "description": "The unique identifier for the file."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/folders/{folderId}",
+        "definition": {
+          "entityName": "folder",
+          "schema": {
+            "$ref": "#/backend/entities/Folder"
+          },
+          "description": "Stores folder metadata. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase Auth ID of the user who owns the folder."
+            },
+            {
+              "name": "folderId",
+              "description": "The unique identifier for the folder."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/tags/{tagId}",
+        "definition": {
+          "entityName": "tag",
+          "schema": {
+            "$ref": "#/backend/entities/Tag"
+          },
+          "description": "Stores tags created by the user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase Auth ID of the user who created the tag."
+            },
+            {
+              "name": "tagId",
+              "description": "The unique identifier for the tag."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/fileTags/{fileTagId}",
+        "definition": {
+          "entityName": "FileTag",
+          "schema": {
+            "$ref": "#/backend/entities/FileTag"
+          },
+          "description": "Stores the associations between files and tags for a specific user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase Auth ID of the user."
+            },
+            {
+              "name": "fileTagId",
+              "description": "Concatenation of fileId and tagId to ensure unique ID. E.g., {fileId}_{tagId}"
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure for AeroCloud is designed to prioritize security, scalability, and ease of debugging, adhering to the core design principles of Authorization Independence, Clarity of Intent, DBAC (Database-Based Access Control), QAPs (Rules are not Filters), and Invariants.  Authorization Independence is achieved via denormalization. Specifically, the `userId` is present in every `File`, `Folder`, and `Tag` document, eliminating the need for security rules to perform `get()` operations to verify ownership.  Structural Segregation is enforced by storing user-specific data in path-based collections like `/users/{userId}/files` and `/users/{userId}/folders`, ensuring that all documents within each collection share the same security requirements.  Access Modeling follows consistent patterns, using hierarchical paths for user-owned data (e.g., `/users/{userId}/files/{fileId}`) and avoiding membership maps since all the collections are private to the user. This structure supports QAPs by allowing secure `list` operations, as rules can efficiently filter based on the `userId` in the path without reading document data. Explicit state modeling uses fields like `uploadDate` and `creationDate` for clarity."
+  }
+}
